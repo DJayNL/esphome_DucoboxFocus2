@@ -141,14 +141,21 @@ CONFIG_SCHEMA = cv.Schema(
         )
         .extend({cv.GenerateID(): cv.declare_id(DucoFilterRemainingSensor)})
         .extend(cv.polling_component_schema("1200s")),
-        cv.Optional(CONF_FLOW_LEVEL): sensor.sensor_schema(
-            unit_of_measurement=UNIT_PERCENT,
-            accuracy_decimals=0,
-            device_class=DEVICE_CLASS_EMPTY,
-            state_class=STATE_CLASS_MEASUREMENT,
-        )
-        .extend({cv.GenerateID(): cv.declare_id(DucoFlowLevelSensor)})
-        .extend(cv.polling_component_schema("60s")),
+        cv.Optional(CONF_FLOW_LEVEL): cv.ensure_list(
+            sensor.sensor_schema(
+                unit_of_measurement=UNIT_PERCENT,
+                accuracy_decimals=0,
+                device_class=DEVICE_CLASS_EMPTY,
+                state_class=STATE_CLASS_MEASUREMENT,
+            )
+            .extend(
+                {
+                    cv.GenerateID(): cv.declare_id(DucoFlowLevelSensor),
+                    cv.Optional(CONF_ADDRESS): cv.int_range(0, 68),
+                }
+            )
+            .extend(cv.polling_component_schema("60s"))
+        ),
         cv.Optional(CONF_TIME_REMAINING): cv.ensure_list(
             sensor.sensor_schema(
                 unit_of_measurement=UNIT_SECOND,
@@ -254,11 +261,12 @@ async def to_code(config):
         cg.add(sensvar.set_parent(parent))
 
     if CONF_FLOW_LEVEL in config:
-        flow_level_config = config[CONF_FLOW_LEVEL]
-        sensvar = cg.new_Pvariable(flow_level_config[CONF_ID])
-        await cg.register_component(sensvar, flow_level_config)
-        await sensor.register_sensor(sensvar, flow_level_config)
-        cg.add(sensvar.set_parent(parent))
+        for flow_level_config in config[CONF_FLOW_LEVEL]:
+            sensvar = cg.new_Pvariable(flow_level_config[CONF_ID])
+            await cg.register_component(sensvar, flow_level_config)
+            await sensor.register_sensor(sensvar, flow_level_config)
+            cg.add(sensvar.set_parent(parent))
+            cg.add(sensvar.set_address(flow_level_config.get(CONF_ADDRESS, 1)))
 
     if CONF_TIME_REMAINING in config:
         for time_remaining_config in config[CONF_TIME_REMAINING]:
