@@ -112,6 +112,10 @@ class DucoFlowLevelSensor : public DucoDevice, public PollingComponent, public s
   float get_setup_priority() const override;
 
   void receive_response(const DucoMessage &message) override;
+  void set_address(uint8_t address);
+
+ protected:
+  uint8_t address_{1};
 };
 
 class DucoStateTimeRemainingSensor : public DucoDevice, public PollingComponent, public sensor::Sensor {
