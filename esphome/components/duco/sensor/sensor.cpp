@@ -209,6 +209,11 @@ void DucoFlowLevelSensor::update() {
   this->parent_->send(message, this);
 }
 
+float DucoFlowLevelSensor::get_setup_priority() const {
+  // After DUCO
+  return setup_priority::BUS - 2.0f;
+}
+
 void DucoFlowLevelSensor::receive_response(const DucoMessage &message) {
   if (message.function == 0x0e) {
     if (message.data.size() >= 3) {
