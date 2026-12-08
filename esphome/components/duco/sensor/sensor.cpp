@@ -200,23 +200,22 @@ void DucoFilterRemainingSensor::receive_response(const DucoMessage &message) {
 
 void DucoFlowLevelSensor::setup() {}
 
+void DucoFlowLevelSensor::set_address(uint8_t address) { this->address_ = address; }
+
 void DucoFlowLevelSensor::update() {
   DucoMessage message;
   message.function = 0x0c;
-  message.data = {0x02, 0x01};
+  message.data = {0x02, this->address_};
   this->parent_->send(message, this);
-}
-
-float DucoFlowLevelSensor::get_setup_priority() const {
-  // After DUCO
-  return setup_priority::BUS - 2.0f;
 }
 
 void DucoFlowLevelSensor::receive_response(const DucoMessage &message) {
   if (message.function == 0x0e) {
-    uint8_t flow_level = message.data[2];
-    publish_state(flow_level);
-
+    if (message.data.size() >= 3) {
+      publish_state(message.data[2]);  // flow actual %
+    } else {
+      ESP_LOGW(TAG, "Flow level response for node %u is too short", this->address_);
+    }
     this->parent_->stop_waiting(message.id);
   }
 }
